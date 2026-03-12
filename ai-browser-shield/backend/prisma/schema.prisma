@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model ThreatReport {
+  id          String         @id @default(uuid())
+  url         String
+  domain      String
+  category    ThreatCategory
+  description String?        @db.VarChar(500)
+  signals     Json?
+  ipHash      String         @map("ip_hash")
+  userAgent   String?        @map("user_agent")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  deletedAt   DateTime?      @map("deleted_at")
+
+  @@index([domain])
+  @@index([createdAt])
+  @@index([category])
+  @@map("threat_reports")
+}
+
+model DetectionEvent {
+  id           String    @id @default(uuid())
+  eventType    EventType @map("event_type")
+  domain       String
+  url          String
+  riskScore    Int       @map("risk_score")
+  riskLevel    RiskLevel @map("risk_level")
+  signals      Json?
+  aiExplanation String?  @map("ai_explanation") @db.Text
+  verdict      Verdict?
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([domain])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("detection_events")
+}
+
+model DomainScore {
+  domain      String   @id
+  riskScore   Int      @map("risk_score")
+  reportCount Int      @default(0) @map("report_count")
+  categories  String[]
+  lastUpdated DateTime @updatedAt @map("last_updated")
+
+  @@map("domain_scores")
+}
+
+model FileScan {
+  id             String   @id @default(uuid())
+  filename       String
+  extension      String
+  mimeType       String   @map("mime_type")
+  sizeBytes      BigInt   @map("size_bytes")
+  sourceUrl      String   @map("source_url")
+  verdict        Verdict
+  confidence     Float
+  aiExplanation  String   @map("ai_explanation") @db.Text
+  indicators     String[]
+  action         String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([verdict])
+  @@index([createdAt])
+  @@map("file_scans")
+}
+
+enum ThreatCategory {
+  phishing
+  scam
+  malware
+  redirect
+  popup_abuse
+  other
+}
+
+enum EventType {
+  url_threat
+  redirect_chain
+  popup_abuse
+  download_intercept
+  file_scan
+  ad_block
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Verdict {
+  SAFE
+  SUSPICIOUS
+  MALICIOUS
+}
